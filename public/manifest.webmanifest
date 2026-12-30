@@ -1,0 +1,73 @@
+{
+  "id": "/",
+  "name": "Android-Cache-Architecture--Runixlabs",
+  "short_name": "RunixCache",
+  "description": "Persistent long-context architectural memory, POSIX auditor, fleet drift matrix, MCP hub, and Android/Termux automation console by Runixlabs.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "theme_color": "#020502",
+  "background_color": "#000000",
+  "categories": ["developer", "utilities", "productivity"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Quick Query",
+      "short_name": "Query",
+      "description": "Open the Android-Cache-Architecture--Runixlabs query console",
+      "url": "/?workspace=console",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Daemon Topology",
+      "short_name": "Topology",
+      "description": "Inspect the Yggdrasil dependency DAG & blast radius",
+      "url": "/?workspace=topology",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Script Auditor",
+      "short_name": "Auditor",
+      "description": "Verify Termux POSIX script idempotency",
+      "url": "/?workspace=audit&tab=auditor",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Automation Hub",
+      "short_name": "Automate",
+      "description": "Manage Tasker, MacroDroid, and Termux webhooks",
+      "url": "/?workspace=deploy&tab=automation",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    }
+  ],
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "shared_title",
+      "text": "shared_text",
+      "url": "shared_url"
+    }
+  }
+}

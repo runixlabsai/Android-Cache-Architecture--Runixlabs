@@ -1,0 +1,8 @@
+{
+  "name": "Android-Cache-Architecture--Runixlabs",
+  "description": "Persistent long-context architectural memory layer and schema-enforced analysis daemon for the Yggdrasil ecosystem.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

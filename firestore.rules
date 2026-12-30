@@ -1,0 +1,456 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isMapList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is map);
+    }
+
+    // Validation Blueprints (synchronized verbatim with firebase-blueprint.json)
+    function isValidContextPack(data) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'category', 'content', 'tokenEstimate', 'enabled', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'category', 'content', 'tokenEstimate', 'enabled', 'pinned', 'version', 'contentHash', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.category is string && data.category.size() <= 32
+      && data.category in ['manifest', 'runit', 'sqlite', 'architecture', 'telemetry']
+      && data.content is string && data.content.size() >= 1 && data.content.size() <= 40000
+      && data.tokenEstimate is number && data.tokenEstimate >= 0 && data.tokenEstimate <= 500000
+      && data.enabled is bool
+      && (!('pinned' in data) || data.pinned is bool)
+      && (!('version' in data) || (data.version is number && data.version >= 1 && data.version <= 10000))
+      && (!('contentHash' in data) || (data.contentHash is string && data.contentHash.size() <= 64))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidContextPackRevision(data) {
+      return data.keys().hasAll([
+        'ownerId', 'version', 'title', 'category', 'content', 'contentHash', 'tokenEstimate', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'version', 'title', 'category', 'content', 'contentHash', 'tokenEstimate', 'createdAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.version is number && data.version >= 1 && data.version <= 10000
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.category is string && data.category.size() <= 32
+      && data.category in ['manifest', 'runit', 'sqlite', 'architecture', 'telemetry']
+      && data.content is string && data.content.size() >= 1 && data.content.size() <= 40000
+      && data.contentHash is string && data.contentHash.size() <= 64
+      && data.tokenEstimate is number && data.tokenEstimate >= 0 && data.tokenEstimate <= 500000
+      && data.createdAt is timestamp;
+    }
+
+    function isValidQuerySnapshot(data) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'queryType', 'targetModules', 'prompt',
+        'contextStatus', 'architecturalImpact', 'dependencyConflicts',
+        'recommendedActions', 'engine', 'latencyMs', 'interactionId', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'queryType', 'targetModules', 'prompt',
+        'contextStatus', 'architecturalImpact', 'dependencyConflicts',
+        'recommendedActions', 'engine', 'latencyMs', 'interactionId', 'createdAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+      && data.queryType is string && data.queryType.size() <= 32
+      && data.queryType in ['CONTEXT_LOOKUP', 'DEPENDENCY_CHECK', 'SYSTEM_DIFF', 'IMPACT_ANALYSIS']
+      && isStringList(data.targetModules, 15)
+      && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 12000
+      && data.contextStatus is string && data.contextStatus.size() <= 24
+      && data.contextStatus in ['VALIDATED', 'STALE', 'AMBIGUOUS']
+      && data.architecturalImpact is string && data.architecturalImpact.size() >= 1 && data.architecturalImpact.size() <= 16000
+      && isStringList(data.dependencyConflicts, 30)
+      && isStringList(data.recommendedActions, 30)
+      && data.engine is string && data.engine.size() >= 1 && data.engine.size() <= 80
+      && data.latencyMs is number && data.latencyMs >= 0 && data.latencyMs <= 600000
+      && data.interactionId is string && data.interactionId.size() <= 256
+      && data.createdAt is timestamp;
+    }
+
+    function isValidExecutionPlan(data) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'sourceSnapshotId', 'status', 'targetModules', 'steps', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'sourceSnapshotId', 'status', 'targetModules', 'steps', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+      && data.sourceSnapshotId is string && data.sourceSnapshotId.size() <= 128
+      && data.status is string && data.status.size() <= 24
+      && data.status in ['ACTIVE', 'COMPLETED', 'ROLLED_BACK']
+      && isStringList(data.targetModules, 15)
+      && isMapList(data.steps, 25)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPreference(data, userId) {
+      return data.keys().hasAll(['ownerId', 'customSystemInstruction', 'defaultDepth', 'updatedAt'])
+      && data.keys().hasOnly(['ownerId', 'customSystemInstruction', 'defaultDepth', 'updatedAt'])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.ownerId == userId
+      && data.customSystemInstruction is string && data.customSystemInstruction.size() <= 20000
+      && data.defaultDepth is string && data.defaultDepth.size() <= 16
+      && data.defaultDepth in ['fast', 'deep']
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAutomationRule(data) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'triggerType', 'framework', 'queryType',
+        'targetModules', 'prompt', 'enabled', 'lastRunAt', 'runCount',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'name', 'triggerType', 'framework', 'queryType',
+        'targetModules', 'prompt', 'enabled', 'lastRunAt', 'runCount',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.triggerType is string && data.triggerType.size() <= 24
+      && data.triggerType in ['BOOT', 'LOW_BATTERY', 'SOCKET_CRASH', 'SCHEDULE', 'SHARE_INTENT', 'WEBHOOK']
+      && data.framework is string && data.framework.size() <= 24
+      && data.framework in ['tasker', 'macrodroid', 'termux_tasker', 'adb_intent', 'home_assistant', 'webhook', 'mcp']
+      && data.queryType is string && data.queryType.size() <= 32
+      && data.queryType in ['CONTEXT_LOOKUP', 'DEPENDENCY_CHECK', 'SYSTEM_DIFF', 'IMPACT_ANALYSIS']
+      && isStringList(data.targetModules, 15)
+      && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 4000
+      && data.enabled is bool
+      && data.lastRunAt is string && data.lastRunAt.size() <= 64
+      && data.runCount is number && data.runCount >= 0 && data.runCount <= 1000000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidManagedDevice(data) {
+      return data.keys().hasAll([
+        'ownerId', 'deviceId', 'nickname', 'manufacturer', 'model', 'formFactor',
+        'osLabel', 'abi', 'soc', 'sqliteMmapMb', 'workerThreads', 'isDeXMode',
+        'enabled', 'lastSeenAt', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'deviceId', 'nickname', 'manufacturer', 'model', 'formFactor',
+        'osLabel', 'abi', 'soc', 'sqliteMmapMb', 'workerThreads', 'isDeXMode',
+        'enabled', 'lastSeenAt', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && isValidId(data.deviceId)
+      && data.deviceId.size() <= 64
+      && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 80
+      && data.manufacturer is string && data.manufacturer.size() <= 48
+      && data.model is string && data.model.size() >= 1 && data.model.size() <= 80
+      && data.formFactor is string && data.formFactor.size() <= 16
+      && data.formFactor in ['phone', 'tablet', 'foldable', 'desktop', 'unknown']
+      && data.osLabel is string && data.osLabel.size() <= 48
+      && data.abi is string && data.abi.size() <= 32
+      && data.soc is string && data.soc.size() <= 64
+      && data.sqliteMmapMb is number && data.sqliteMmapMb >= 16 && data.sqliteMmapMb <= 4096
+      && data.workerThreads is number && data.workerThreads >= 1 && data.workerThreads <= 32
+      && data.isDeXMode is bool
+      && data.enabled is bool
+      && data.lastSeenAt is string && data.lastSeenAt.size() <= 64
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidTelemetryAlertRule(data) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'metric', 'threshold', 'actionMode', 'targetDeviceId',
+        'enabled', 'triggerCount', 'lastTriggeredAt', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'name', 'metric', 'threshold', 'actionMode', 'targetDeviceId',
+        'enabled', 'triggerCount', 'lastTriggeredAt', 'cooldownSec', 'notifyWebhookUrl',
+        'snoozedUntil', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+      && data.metric is string && data.metric.size() <= 24
+      && data.metric in ['battery_lt', 'temp_gt', 'wal_gt_kb', 'daemon_down']
+      && data.threshold is number && data.threshold >= 0 && data.threshold <= 10000000
+      && data.actionMode is string && data.actionMode.size() <= 24
+      && data.actionMode in ['notify', 'sse_event', 'dispatch_plan']
+      && data.targetDeviceId is string && data.targetDeviceId.size() <= 64
+      && data.enabled is bool
+      && data.triggerCount is number && data.triggerCount >= 0 && data.triggerCount <= 1000000
+      && data.lastTriggeredAt is string && data.lastTriggeredAt.size() <= 64
+      && (!('cooldownSec' in data) || (data.cooldownSec is number && data.cooldownSec >= 0 && data.cooldownSec <= 86400))
+      && (!('notifyWebhookUrl' in data) || (data.notifyWebhookUrl is string && data.notifyWebhookUrl.size() <= 320))
+      && (!('snoozedUntil' in data) || (data.snoozedUntil is string && data.snoozedUntil.size() <= 64))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidEvalCase(data) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'queryType', 'targetModules', 'prompt',
+        'mustInclude', 'mustNotInclude', 'lastStatus', 'lastLatencyMs',
+        'lastRunAt', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'queryType', 'targetModules', 'prompt',
+        'mustInclude', 'mustNotInclude', 'lastStatus', 'lastLatencyMs',
+        'lastRunAt', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.queryType is string && data.queryType.size() <= 32
+      && data.queryType in ['CONTEXT_LOOKUP', 'DEPENDENCY_CHECK', 'SYSTEM_DIFF', 'IMPACT_ANALYSIS']
+      && isStringList(data.targetModules, 15)
+      && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 4000
+      && isStringList(data.mustInclude, 20)
+      && isStringList(data.mustNotInclude, 20)
+      && data.lastStatus is string && data.lastStatus.size() <= 16
+      && data.lastStatus in ['UNTESTED', 'PASS', 'FAIL']
+      && data.lastLatencyMs is number && data.lastLatencyMs >= 0 && data.lastLatencyMs <= 600000
+      && data.lastRunAt is string && data.lastRunAt.size() <= 64
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Collection 1: Context Vault Packs
+    match /contextPacks/{packId} {
+      allow get: if isSignedIn() && isValidId(packId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(packId)
+        && isValidContextPack(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(packId)
+        && isValidContextPack(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'content', 'tokenEstimate', 'enabled', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'content', 'tokenEstimate', 'enabled', 'version', 'contentHash', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'content', 'tokenEstimate', 'enabled', 'pinned', 'version', 'contentHash', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(packId) && existing().ownerId == request.auth.uid;
+
+      match /revisions/{revisionId} {
+        allow get: if isSignedIn() && isValidId(packId) && isValidId(revisionId) && existing().ownerId == request.auth.uid;
+        allow list: if isSignedIn() && isValidId(packId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(packId)
+          && isValidId(revisionId)
+          && get(/databases/$(database)/documents/contextPacks/$(packId)).data.ownerId == request.auth.uid
+          && isValidContextPackRevision(incoming())
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(packId) && isValidId(revisionId) && existing().ownerId == request.auth.uid;
+      }
+    }
+
+    // Collection 2: Query Snapshots
+    match /querySnapshots/{snapshotId} {
+      allow get: if isSignedIn() && isValidId(snapshotId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(snapshotId)
+        && isValidQuerySnapshot(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(snapshotId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Collection 3: Promoted Execution Plans (Terminal State Locked)
+    match /executionPlans/{planId} {
+      allow get: if isSignedIn() && isValidId(planId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(planId)
+        && isValidExecutionPlan(incoming())
+        && incoming().status == 'ACTIVE'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(planId)
+        && isValidExecutionPlan(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().sourceSnapshotId == existing().sourceSnapshotId
+        && existing().status == 'ACTIVE'
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'ACTIVE' && incoming().diff(existing()).affectedKeys().hasOnly(['steps', 'updatedAt'])) ||
+          (incoming().status in ['COMPLETED', 'ROLLED_BACK'] && incoming().diff(existing()).affectedKeys().hasOnly(['steps', 'status', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(planId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Collection 4: Per-user Preferences & System Instruction Overrides
+    match /userPreferences/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserPreference(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserPreference(incoming(), userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['customSystemInstruction', 'defaultDepth', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(userId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Collection 5: Android Automation Playbooks
+    match /automationRules/{ruleId} {
+      allow get: if isSignedIn() && isValidId(ruleId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(ruleId)
+        && isValidAutomationRule(incoming())
+        && incoming().runCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(ruleId)
+        && isValidAutomationRule(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastRunAt', 'runCount', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'triggerType', 'framework', 'queryType', 'targetModules', 'prompt', 'enabled', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(ruleId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Collection 6: Multi-Device Fleet Registry
+    match /managedDevices/{deviceId} {
+      allow get: if isSignedIn() && isValidId(deviceId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(deviceId)
+        && isValidManagedDevice(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(deviceId)
+        && isValidManagedDevice(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().deviceId == existing().deviceId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'osLabel', 'abi', 'soc', 'sqliteMmapMb', 'workerThreads', 'isDeXMode', 'enabled', 'lastSeenAt', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(deviceId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Collection 7: Telemetry Threshold Alert Rules
+    match /telemetryAlerts/{alertId} {
+      allow get: if isSignedIn() && isValidId(alertId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidTelemetryAlertRule(incoming())
+        && incoming().triggerCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidTelemetryAlertRule(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['snoozedUntil', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['triggerCount', 'lastTriggeredAt', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'metric', 'threshold', 'actionMode', 'targetDeviceId', 'enabled', 'cooldownSec', 'notifyWebhookUrl', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(alertId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Collection 8: Golden Architectural Eval Cases
+    match /evalCases/{caseId} {
+      allow get: if isSignedIn() && isValidId(caseId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(caseId)
+        && isValidEvalCase(incoming())
+        && incoming().lastStatus == 'UNTESTED'
+        && incoming().lastLatencyMs == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(caseId)
+        && isValidEvalCase(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastStatus', 'lastLatencyMs', 'lastRunAt', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'queryType', 'targetModules', 'prompt', 'mustInclude', 'mustNotInclude', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(caseId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

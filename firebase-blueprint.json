@@ -1,0 +1,709 @@
+{
+  "entities": {
+    "ContextPack": {
+      "title": "ContextPack",
+      "description": "User-uploaded or edited architectural manifest, runit script, or schema stored in the Context Vault.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owner."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Display title of the context pack."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["manifest", "runit", "sqlite", "architecture", "telemetry"],
+          "description": "Category of architectural artifact."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40000,
+          "description": "Raw text or markdown content injected into Mimir queries."
+        },
+        "tokenEstimate": {
+          "type": "number",
+          "description": "Estimated token count of the pack content."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this pack is actively attached to outgoing queries."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Optional pin flag keeping this pack attached even when filtering or running quick queries."
+        },
+        "version": {
+          "type": "number",
+          "description": "Optional monotonically increasing revision counter."
+        },
+        "contentHash": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional content checksum for stale/duplicate detection."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "category",
+        "content",
+        "tokenEstimate",
+        "enabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContextPackRevision": {
+      "title": "ContextPackRevision",
+      "description": "Immutable historical revision snapshot of a ContextPack stored under its revisions subcollection.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owner matching parent ContextPack."
+        },
+        "version": {
+          "type": "number",
+          "description": "Revision number at snapshot time."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Pack title at snapshot time."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["manifest", "runit", "sqlite", "architecture", "telemetry"],
+          "description": "Pack category at snapshot time."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40000,
+          "description": "Snapshot content text."
+        },
+        "contentHash": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Checksum of snapshot content."
+        },
+        "tokenEstimate": {
+          "type": "number",
+          "description": "Estimated token count of snapshot content."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the revision was archived."
+        }
+      },
+      "required": [
+        "ownerId",
+        "version",
+        "title",
+        "category",
+        "content",
+        "contentHash",
+        "tokenEstimate",
+        "createdAt"
+      ]
+    },
+    "QuerySnapshot": {
+      "title": "QuerySnapshot",
+      "description": "Persisted architectural evaluation output for history and side-by-side diff comparison.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owner."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Short summary title for the snapshot."
+        },
+        "queryType": {
+          "type": "string",
+          "enum": ["CONTEXT_LOOKUP", "DEPENDENCY_CHECK", "SYSTEM_DIFF", "IMPACT_ANALYSIS"],
+          "description": "Schema query type executed."
+        },
+        "targetModules": {
+          "type": "array",
+          "description": "Bounded list of target module identifiers."
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12000,
+          "description": "Original architectural query prompt."
+        },
+        "contextStatus": {
+          "type": "string",
+          "enum": ["VALIDATED", "STALE", "AMBIGUOUS"],
+          "description": "Evaluated context validity status."
+        },
+        "architecturalImpact": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000,
+          "description": "Technical impact evaluation text."
+        },
+        "dependencyConflicts": {
+          "type": "array",
+          "description": "List of identified dependency conflicts."
+        },
+        "recommendedActions": {
+          "type": "array",
+          "description": "Ordered list of remediation steps."
+        },
+        "engine": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Gemini model identifier used for evaluation."
+        },
+        "latencyMs": {
+          "type": "number",
+          "description": "Roundtrip execution latency in milliseconds."
+        },
+        "interactionId": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "Optional Interactions API ID for stateful follow-up chaining."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "queryType",
+        "targetModules",
+        "prompt",
+        "contextStatus",
+        "architecturalImpact",
+        "dependencyConflicts",
+        "recommendedActions",
+        "engine",
+        "latencyMs",
+        "interactionId",
+        "createdAt"
+      ]
+    },
+    "ExecutionPlan": {
+      "title": "ExecutionPlan",
+      "description": "Promoted architectural execution pipeline with checkable phases and rollback commands.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owner."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Plan display name."
+        },
+        "sourceSnapshotId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional snapshot ID from which this plan was promoted."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "COMPLETED", "ROLLED_BACK"],
+          "description": "Lifecycle status of the execution plan."
+        },
+        "targetModules": {
+          "type": "array",
+          "description": "Target daemons touched by this plan."
+        },
+        "steps": {
+          "type": "array",
+          "description": "Ordered phased steps with status and rollback spec."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "sourceSnapshotId",
+        "status",
+        "targetModules",
+        "steps",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPreference": {
+      "title": "UserPreference",
+      "description": "Per-user system instruction overrides and reasoning depth preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owner matching document ID."
+        },
+        "customSystemInstruction": {
+          "type": "string",
+          "maxLength": 20000,
+          "description": "Optional user-customized system instruction profile."
+        },
+        "defaultDepth": {
+          "type": "string",
+          "enum": ["fast", "deep"],
+          "description": "Preferred default Gemini reasoning mode."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["ownerId", "customSystemInstruction", "defaultDepth", "updatedAt"]
+    },
+    "AutomationRule": {
+      "title": "AutomationRule",
+      "description": "User-configured Android automation playbook linking Tasker, MacroDroid, Termux:Tasker, ADB, or webhook triggers to Mimir evaluations.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Short display name for the automation playbook."
+        },
+        "triggerType": {
+          "type": "string",
+          "enum": ["BOOT", "LOW_BATTERY", "SOCKET_CRASH", "SCHEDULE", "SHARE_INTENT", "WEBHOOK"],
+          "description": "Android or daemon event that triggers this playbook."
+        },
+        "framework": {
+          "type": "string",
+          "enum": ["tasker", "macrodroid", "termux_tasker", "adb_intent", "home_assistant", "webhook", "mcp"],
+          "description": "Target automation framework."
+        },
+        "queryType": {
+          "type": "string",
+          "enum": ["CONTEXT_LOOKUP", "DEPENDENCY_CHECK", "SYSTEM_DIFF", "IMPACT_ANALYSIS"],
+          "description": "Schema query type dispatched when triggered."
+        },
+        "targetModules": {
+          "type": "array",
+          "description": "Bounded list of target daemon IDs."
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Prompt executed when the playbook runs."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this playbook is active."
+        },
+        "lastRunAt": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO timestamp of last execution or empty string."
+        },
+        "runCount": {
+          "type": "number",
+          "description": "Number of times this playbook has been dispatched."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "triggerType",
+        "framework",
+        "queryType",
+        "targetModules",
+        "prompt",
+        "enabled",
+        "lastRunAt",
+        "runCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ManagedDevice": {
+      "title": "ManagedDevice",
+      "description": "Registered Android, Termux, or workstation node in the user's multi-device fleet registry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owner."
+        },
+        "deviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Stable client or Termux device identifier."
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name for this fleet node."
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 48,
+          "description": "Device manufacturer."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Device model label."
+        },
+        "formFactor": {
+          "type": "string",
+          "enum": ["phone", "tablet", "foldable", "desktop", "unknown"],
+          "description": "Detected form factor."
+        },
+        "osLabel": {
+          "type": "string",
+          "maxLength": 48,
+          "description": "OS name and version label."
+        },
+        "abi": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "CPU ABI or architecture."
+        },
+        "soc": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "System on chip model if known."
+        },
+        "sqliteMmapMb": {
+          "type": "number",
+          "description": "Recommended SQLite mmap size in MB."
+        },
+        "workerThreads": {
+          "type": "number",
+          "description": "Recommended daemon worker thread count."
+        },
+        "isDeXMode": {
+          "type": "boolean",
+          "description": "Whether Samsung DeX mode was detected."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this device is active for routing."
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO timestamp when this device was last seen."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of enrollment."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "deviceId",
+        "nickname",
+        "manufacturer",
+        "model",
+        "formFactor",
+        "osLabel",
+        "abi",
+        "soc",
+        "sqliteMmapMb",
+        "workerThreads",
+        "isDeXMode",
+        "enabled",
+        "lastSeenAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TelemetryAlertRule": {
+      "title": "TelemetryAlertRule",
+      "description": "Threshold alert rule evaluated against incoming live Termux device telemetry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Short display label for the alert rule."
+        },
+        "metric": {
+          "type": "string",
+          "enum": ["battery_lt", "temp_gt", "wal_gt_kb", "daemon_down"],
+          "description": "Telemetry condition evaluated."
+        },
+        "threshold": {
+          "type": "number",
+          "description": "Numeric threshold for battery, temp, or WAL size."
+        },
+        "actionMode": {
+          "type": "string",
+          "enum": ["notify", "sse_event", "dispatch_plan"],
+          "description": "Action taken when rule triggers."
+        },
+        "targetDeviceId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional device ID filter or empty for all devices."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether alert evaluation is active."
+        },
+        "triggerCount": {
+          "type": "number",
+          "description": "Total times this alert has fired."
+        },
+        "lastTriggeredAt": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO timestamp of most recent trigger or empty."
+        },
+        "cooldownSec": {
+          "type": "number",
+          "description": "Optional cooldown window in seconds between duplicate triggers."
+        },
+        "notifyWebhookUrl": {
+          "type": "string",
+          "maxLength": 320,
+          "description": "Optional outgoing HTTPS webhook URL (ntfy/Gotify/Discord/Home Assistant)."
+        },
+        "snoozedUntil": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional ISO timestamp until which this rule is snoozed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "metric",
+        "threshold",
+        "actionMode",
+        "targetDeviceId",
+        "enabled",
+        "triggerCount",
+        "lastTriggeredAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EvalCase": {
+      "title": "EvalCase",
+      "description": "Golden architectural regression test case with required invariant assertions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owner."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Display title of the eval test case."
+        },
+        "queryType": {
+          "type": "string",
+          "enum": ["CONTEXT_LOOKUP", "DEPENDENCY_CHECK", "SYSTEM_DIFF", "IMPACT_ANALYSIS"],
+          "description": "Query schema type."
+        },
+        "targetModules": {
+          "type": "array",
+          "description": "Target daemon module IDs."
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Golden architectural prompt."
+        },
+        "mustInclude": {
+          "type": "array",
+          "description": "Keywords or invariants that must appear in the evaluation response."
+        },
+        "mustNotInclude": {
+          "type": "array",
+          "description": "Forbidden terms or anti-patterns that must not appear in the response."
+        },
+        "lastStatus": {
+          "type": "string",
+          "enum": ["UNTESTED", "PASS", "FAIL"],
+          "description": "Most recent regression check status."
+        },
+        "lastLatencyMs": {
+          "type": "number",
+          "description": "Latency of most recent evaluation in ms."
+        },
+        "lastRunAt": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO timestamp of most recent run or empty."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "queryType",
+        "targetModules",
+        "prompt",
+        "mustInclude",
+        "mustNotInclude",
+        "lastStatus",
+        "lastLatencyMs",
+        "lastRunAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/contextPacks/{packId}": {
+      "schema": { "$ref": "#/entities/ContextPack" },
+      "description": "Owner-scoped Context Vault documents injected into architectural queries."
+    },
+    "/contextPacks/{packId}/revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/ContextPackRevision" },
+      "description": "Immutable owner-scoped historical revisions of a Context Vault pack."
+    },
+    "/querySnapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/QuerySnapshot" },
+      "description": "Owner-scoped historical architectural query snapshots for audit and diffing."
+    },
+    "/executionPlans/{planId}": {
+      "schema": { "$ref": "#/entities/ExecutionPlan" },
+      "description": "Owner-scoped live execution plans promoted from query remediations."
+    },
+    "/userPreferences/{userId}": {
+      "schema": { "$ref": "#/entities/UserPreference" },
+      "description": "Owner-scoped system instruction overrides and default reasoning mode."
+    },
+    "/automationRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/AutomationRule" },
+      "description": "Owner-scoped Android automation playbooks for Tasker, MacroDroid, Termux:Tasker, ADB, and webhooks."
+    },
+    "/managedDevices/{deviceId}": {
+      "schema": { "$ref": "#/entities/ManagedDevice" },
+      "description": "Owner-scoped multi-device fleet registry for Android, Termux, and workstation nodes."
+    },
+    "/telemetryAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/TelemetryAlertRule" },
+      "description": "Owner-scoped telemetry threshold alert rules evaluated against live device snapshots."
+    },
+    "/evalCases/{caseId}": {
+      "schema": { "$ref": "#/entities/EvalCase" },
+      "description": "Owner-scoped golden architectural regression evaluation cases."
+    }
+  }
+}
